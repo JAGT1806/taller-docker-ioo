@@ -1,1 +1,43 @@
+services:
 
+  db:
+    image: postgres:15-alpine
+    container_name: taller_db
+    environment:
+      POSTGRES_DB: tallerpoo
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d tallerpoo"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    container_name: taller_web
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: db
+      DB_NAME: tallerpoo
+      DB_USER: admin
+      DB_PASS: admin123
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: on-failure
+
+volumes:
+  postgres-data:
+
+networks:
+  app-network:
+    driver: bridge
