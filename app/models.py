@@ -1,9 +1,6 @@
 import psycopg2
 import os
 
-from sympy import Product
-
-
 class Database:
 
     def __init__(self):
@@ -39,7 +36,7 @@ class Product:
         return [Product(r[1], r[2], r[3], r[0]) for r in rows]
 
     @staticmethod
-    def findById(id: int) -> Product:
+    def findById(id: int):
         db = Database()
         cur = db.cursor()
         cur.execute("SELECT id, name, price, amount FROM products WHERE id = %s;", [id])
@@ -47,7 +44,6 @@ class Product:
         db.close()
         return Product(r[1], r[2], r[3], r[0]) if r else None
 
-    @staticmethod
     def save(self):
         db = Database()
         cur = db.cursor()

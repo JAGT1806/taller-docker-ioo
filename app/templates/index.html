@@ -1,1 +1,307 @@
 
+{% extends "base.html" %}
+
+{% block title %}Inventario{% endblock %}
+
+{% block extra_styles %}
+<style>
+  /* ─── STATS ROW ─────────────────────────────── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem 1.4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.blue::before  { background: var(--accent); }
+  .stat-card.green::before { background: var(--success); }
+  .stat-card.amber::before { background: var(--warning); }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: .65rem; color: var(--muted);
+    letter-spacing: .1em; text-transform: uppercase;
+    margin-bottom: .5rem;
+  }
+  .stat-value {
+    font-size: 1.9rem; font-weight: 800;
+    letter-spacing: -.04em; line-height: 1;
+  }
+  .stat-card.blue  .stat-value { color: var(--accent2); }
+  .stat-card.green .stat-value { color: var(--success); }
+  .stat-card.amber .stat-value { color: var(--warning); }
+
+  /* ─── TABLE ─────────────────────────────────── */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .88rem;
+  }
+
+  thead {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border2);
+  }
+  thead th {
+    padding: .75rem 1.2rem;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: .67rem;
+    font-weight: 500;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  thead th:last-child { text-align: right; }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .12s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(59,130,246,.04); }
+
+  tbody td {
+    padding: 1rem 1.2rem;
+    vertical-align: middle;
+  }
+
+  .td-id {
+    font-family: var(--mono);
+    font-size: .72rem;
+    color: var(--muted);
+  }
+  .td-name {
+    font-weight: 600;
+    color: var(--text);
+  }
+  .td-price {
+    font-family: var(--mono);
+    font-size: .85rem;
+    color: var(--success);
+  }
+  .td-qty {
+    font-family: var(--mono);
+    font-size: .85rem;
+  }
+  .qty-badge {
+    display: inline-block;
+    padding: .2rem .6rem;
+    border-radius: 99px;
+    font-size: .72rem;
+  }
+  .qty-ok   { background: rgba(34,197,94,.1);  color: var(--success); }
+  .qty-low  { background: rgba(245,158,11,.1); color: var(--warning); }
+  .qty-zero { background: rgba(239,68,68,.1);  color: var(--danger);  }
+
+  .td-actions {
+    text-align: right;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .5rem;
+  }
+
+  /* ─── EMPTY STATE ───────────────────────────── */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+  }
+  .empty-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: .2;
+  }
+  .empty-state h3 {
+    font-size: 1.1rem; font-weight: 600;
+    color: var(--muted2); margin-bottom: .5rem;
+  }
+  .empty-state p {
+    font-family: var(--mono);
+    font-size: .75rem; color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+
+  /* ─── SEARCH BAR ────────────────────────────── */
+  .table-toolbar {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .search-wrap {
+    position: relative; flex: 1; max-width: 320px;
+  }
+  .search-wrap svg {
+    position: absolute; left: .75rem; top: 50%;
+    transform: translateY(-50%);
+    width: 14px; height: 14px;
+    color: var(--muted); pointer-events: none;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: .5rem .75rem .5rem 2.2rem;
+    font-family: var(--mono);
+    font-size: .78rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .row-count {
+    font-family: var(--mono);
+    font-size: .7rem;
+    color: var(--muted);
+    margin-left: auto;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Inventario de Productos</h1>
+    <p class="subtitle">// CRUD · Clase Producto · Base de datos PostgreSQL</p>
+  </div>
+  <a href="/new" class="btn btn-primary">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="8" y1="2" x2="8" y2="14"/><line x1="2" y1="8" x2="14" y2="8"/>
+    </svg>
+    Nuevo producto
+  </a>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <p class="stat-label">Total productos</p>
+    <p class="stat-value">{{ products|length }}</p>
+  </div>
+  <div class="stat-card green">
+    <p class="stat-label">Valor inventario</p>
+    <p class="stat-value">
+      ${{ "{:,.0f}".format(products | sum(attribute='price') if products else 0) }}
+    </p>
+  </div>
+  <div class="stat-card amber">
+    <p class="stat-label">Unidades totales</p>
+    <p class="stat-value">
+      {{ products | sum(attribute='amount') if products else 0 }}
+    </p>
+  </div>
+</div>
+
+<!-- Table card -->
+<div class="card">
+  <div class="table-toolbar">
+    <div class="search-wrap">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="6.5" cy="6.5" r="4"/><line x1="9.5" y1="9.5" x2="14" y2="14"/>
+      </svg>
+        <label for="search"></label><input
+        class="search-input"
+        id="search"
+        type="text"
+        placeholder="Buscar producto..."
+        oninput="filterTable(this.value)"
+      >
+    </div>
+    <span class="row-count" id="row-count">{{ products|length }} registros</span>
+  </div>
+
+  <div class="table-wrap">
+    {% if products %}
+    <table id="tabla">
+      <thead>
+        <tr>
+          <th>#ID</th>
+          <th>Nombre</th>
+          <th>Precio</th>
+          <th>Cantidad</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr class="data-row">
+          <td class="td-id">#{{ "%03d"|format(p.id) }}</td>
+          <td class="td-name">{{ p.name }}</td>
+          <td class="td-price">${{ "{:,.2f}".format(p.price) }}</td>
+          <td>
+            {% if p.amount == 0 %}
+              <span class="qty-badge qty-zero">Sin stock</span>
+            {% elif p.amount < 10 %}
+              <span class="qty-badge qty-low">{{ p.amount }} uds</span>
+            {% else %}
+              <span class="qty-badge qty-ok">{{ p.amount }} uds</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="td-actions">
+              <a href="/edit/{{ p.id }}" class="btn btn-ghost">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11.5 2.5a1.5 1.5 0 0 1 2.12 2.12L5 13.25l-3 .75.75-3L11.5 2.5z"/>
+                </svg>
+                Editar
+              </a>
+              <a href="/delete/{{ p.id }}"
+                 class="btn btn-danger"
+                 onclick="return confirm('¿Eliminar «{{ p.name }}»?')">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 5 13 5"/><path d="M5 5V3h6v2"/>
+                  <path d="M6 8v4M10 8v4M4 5l1 9h6l1-9"/>
+                </svg>
+                Eliminar
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">📦</div>
+      <h3>No hay productos registrados</h3>
+      <p>// El inventario está vacío. Agrega el primer producto.</p>
+      <a href="/new" class="btn btn-primary">+ Agregar producto</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+function filterTable(q) {
+  const rows = document.querySelectorAll('.data-row');
+  let visible = 0;
+  rows.forEach(row => {
+    const name = row.children[1].textContent.toLowerCase();
+    const match = name.includes(q.toLowerCase());
+    row.style.display = match ? '' : 'none';
+    if (match) visible++;
+  });
+  document.getElementById('row-count').textContent = visible + ' registros';
+}
+</script>
+{% endblock %}

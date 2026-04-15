@@ -1,1 +1,295 @@
 
+{% extends "base.html" %}
+
+{% block title %}{% if product %}Editar{% else %}Nuevo{% endif %} Producto{% endblock %}
+
+{% block extra_styles %}
+<style>
+  /* ─── FORM LAYOUT ───────────────────────────── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 2.5rem;
+    align-items: start;
+  }
+
+  @media (max-width: 700px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ─── SIDEBAR INFO ──────────────────────────── */
+  .form-info {
+    position: sticky; top: 80px;
+  }
+  .form-info h2 {
+    font-size: 1.3rem; font-weight: 800;
+    letter-spacing: -.03em; margin-bottom: .5rem;
+  }
+  .form-info p {
+    font-family: var(--mono);
+    font-size: .72rem; color: var(--muted);
+    line-height: 1.7; margin-bottom: 1.5rem;
+  }
+
+  .class-preview {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem;
+    font-family: var(--mono);
+    font-size: .72rem;
+    line-height: 1.8;
+    overflow-x: auto;
+  }
+  .cp-keyword  { color: #7dd3fc; }
+  .cp-class    { color: #fbbf24; }
+  .cp-method   { color: #86efac; }
+  .cp-string   { color: #f9a8d4; }
+  .cp-comment  { color: var(--muted); }
+  .cp-self     { color: #c4b5fd; }
+
+  /* ─── FORM CARD ─────────────────────────────── */
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .form-card-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1.1rem 1.5rem;
+    display: flex; align-items: center; gap: .75rem;
+  }
+  .form-card-header .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .dot-red    { background: #ef4444; }
+  .dot-yellow { background: #f59e0b; }
+  .dot-green  { background: #22c55e; }
+
+  .form-card-title {
+    font-family: var(--mono);
+    font-size: .72rem; color: var(--muted2);
+    margin-left: .5rem; letter-spacing: .06em;
+  }
+
+  .form-body {
+    padding: 1.8rem 1.5rem;
+    display: flex; flex-direction: column; gap: 1.4rem;
+  }
+
+  /* ─── FIELD ─────────────────────────────────── */
+  .field { display: flex; flex-direction: column; gap: .45rem; }
+
+  .field-label {
+    font-family: var(--mono);
+    font-size: .68rem; color: var(--muted2);
+    letter-spacing: .1em; text-transform: uppercase;
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .field-label .req { color: var(--accent); }
+
+  .field-input {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    padding: .72rem 1rem;
+    font-family: var(--mono);
+    font-size: .85rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    width: 100%;
+  }
+  .field-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59,130,246,.12);
+  }
+  .field-input::placeholder { color: var(--muted); }
+
+  .field-hint {
+    font-family: var(--mono);
+    font-size: .65rem; color: var(--muted);
+    letter-spacing: .04em;
+  }
+
+  /* ─── LIVE PREVIEW ──────────────────────────── */
+  .preview-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    display: flex; align-items: center; gap: 1rem;
+    font-family: var(--mono); font-size: .78rem;
+  }
+  .preview-row .plabel { color: var(--muted); min-width: 80px; }
+  .preview-row .pvalue { color: var(--accent2); font-weight: 500; }
+
+  /* ─── FORM FOOTER ───────────────────────────── */
+  .form-footer {
+    padding: 1.2rem 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: .75rem;
+    justify-content: flex-end;
+    background: var(--surface);
+  }
+
+  /* ─── BREADCRUMB ────────────────────────────── */
+  .breadcrumb {
+    display: flex; align-items: center; gap: .5rem;
+    font-family: var(--mono); font-size: .72rem;
+    color: var(--muted); margin-bottom: 1.5rem;
+  }
+  .breadcrumb a { color: var(--accent2); text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+  .breadcrumb span { opacity: .4; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="/">inventario</a>
+  <span>/</span>
+  <span>{% if product %}editar #{{ "%03d"|format(product.id) }}{% else %}nuevo_producto{% endif %}</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1>{% if product %}Editar Producto{% else %}Nuevo Producto{% endif %}</h1>
+    <p class="subtitle">// método {{ "guardar()" }} · instancia de clase Producto</p>
+  </div>
+</div>
+
+<div class="form-grid">
+
+  <!-- Sidebar: clase POO -->
+  <aside class="form-info">
+    <h2>Clase <span style="color:var(--accent2)">Producto</span></h2>
+    <p>Cada registro de la BD corresponde a<br>una instancia de esta clase Python.</p>
+
+    <div class="class-preview">
+<span class="cp-keyword">class</span> <span class="cp-class">Producto</span>:
+
+  <span class="cp-keyword">def</span> <span class="cp-method">__init__</span>(<span class="cp-self">self</span>,
+    name, price,
+    amount, id=<span class="cp-keyword">None</span>):
+
+    <span class="cp-self">self</span>.id       = id
+    <span class="cp-self">self</span>.name   = name
+    <span class="cp-self">self</span>.price   = price
+    <span class="cp-self">self</span>.amount = amount
+
+  <span class="cp-keyword">def</span> <span class="cp-method">guardar</span>(<span class="cp-self">self</span>):
+    <span class="cp-comment"># INSERT o UPDATE</span>
+    <span class="cp-comment"># según self.id</span>
+    ...
+    </div>
+  </aside>
+
+  <!-- Formulario -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+      <span class="form-card-title">
+        {% if product %}editar_producto.py{% else %}nuevo_producto.py{% endif %}
+      </span>
+    </div>
+
+    <form method="POST">
+      <div class="form-body">
+
+        <!-- Nombre -->
+        <div class="field">
+          <label class="field-label" for="name">
+            nombre <span class="req">*</span>
+          </label>
+          <input
+            class="field-input"
+            type="text" id="name" name="name"
+            placeholder="Ej: Cuaderno universitario"
+            value="{{ product.name if product else '' }}"
+            oninput="updatePreview()"
+            required
+          >
+          <span class="field-hint">// str · max 100 caracteres</span>
+        </div>
+
+        <!-- Precio -->
+        <div class="field">
+          <label class="field-label" for="price">
+            precio <span class="req">*</span>
+          </label>
+          <input
+            class="field-input"
+            type="number" id="price" name="price"
+            placeholder="0.00"
+            step="0.01" min="0"
+            value="{{ product.price if product else '' }}"
+            oninput="updatePreview()"
+            required
+          >
+          <span class="field-hint">// float · pesos colombianos (COP)</span>
+        </div>
+
+        <!-- Cantidad -->
+        <div class="field">
+          <label class="field-label" for="amount">
+            cantidad <span class="req">*</span>
+          </label>
+          <input
+            class="field-input"
+            type="number" id="amount" name="amount"
+            placeholder="0"
+            min="0"
+            value="{{ product.amount if product else '' }}"
+            oninput="updatePreview()"
+            required
+          >
+          <span class="field-hint">// int · unidades en stock</span>
+        </div>
+
+        <!-- Vista previa del objeto -->
+        <div>
+          <p class="field-label" style="margin-bottom:.5rem">Vista previa del objeto</p>
+          <div class="preview-row">
+            <span class="plabel">Producto(</span>
+            <span class="pvalue" id="prev-nombre">"—"</span>,
+            <span class="pvalue" id="prev-precio">0.0</span>,
+            <span class="pvalue" id="prev-cant">0</span>
+            <span class="plabel">)</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="form-footer">
+        <a href="/" class="btn btn-ghost">Cancelar</a>
+        <button type="submit" class="btn btn-primary">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="2 8 6 12 14 4"/>
+          </svg>
+          {% if product %}Guardar cambios{% else %}Crear producto{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+
+</div>
+
+<script>
+function updatePreview() {
+  const n = document.getElementById('name').value  || '—';
+  const p = parseFloat(document.getElementById('price').value)  || 0;
+  const c = parseInt(document.getElementById('amount').value) || 0;
+  document.getElementById('prev-nombre').textContent = `"${n}"`;
+  document.getElementById('prev-precio').textContent = p.toFixed(2);
+  document.getElementById('prev-cant').textContent   = c;
+}
+// Init on edit
+updatePreview();
+</script>
+{% endblock %}
