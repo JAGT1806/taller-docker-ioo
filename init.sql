@@ -6,6 +6,6 @@ CREATE TABLE IF NOT EXISTS products (
     amount INTEGER NOT NULL DEFAULT 0
 );
 
-INSERT INTO productos (name, price, amount) VALUES
+INSERT INTO products (name, price, amount) VALUES
   ('Cuaderno universitario', 4500.00, 50),
   ('Esfero azul', 1200.00, 200);
